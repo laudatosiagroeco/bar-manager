@@ -137,3 +137,154 @@ footer {
   color: #87918b;
   font-size: 11px;
 }
+
+/* NAVIGATION */
+.main-nav {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  background: white;
+  overflow-x: auto;
+  border-bottom: 1px solid #e5e9e4;
+}
+
+.main-nav button {
+  border: 0;
+  padding: 11px 18px;
+  border-radius: 9px;
+  background: #f1f4ef;
+  color: #153d30;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.main-nav button.active {
+  background: #153d30;
+  color: white;
+}
+
+/* FORMULAIRE PRODUITS */
+.product-form {
+  background: white;
+  padding: 20px;
+  border-radius: 14px;
+  margin-top: 20px;
+  box-shadow: 0 3px 12px #00000008;
+}
+
+.product-form h2,
+.product-list h2 {
+  font-size: 18px;
+  margin: 0 0 18px;
+  color: #153d30;
+}
+
+#product-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#product-form label {
+  font-size: 13px;
+  font-weight: bold;
+  color: #53675c;
+  margin-top: 5px;
+}
+
+#product-form input,
+#product-form select {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #dce4dc;
+  border-radius: 9px;
+  background: #fbfcfa;
+  font-size: 15px;
+  color: #19372c;
+}
+
+.primary-btn {
+  background: #153d30;
+  color: white;
+  border: 0;
+  padding: 15px;
+  border-radius: 10px;
+  font-weight: bold;
+  font-size: 15px;
+  margin-top: 12px;
+  cursor: pointer;
+}
+
+/* LISTE DES PRODUITS */
+.product-list {
+  margin-top: 28px;
+}
+
+.category-block {
+  margin-bottom: 22px;
+}
+
+.category-block h3 {
+  color: #b18a3c;
+  font-size: 15px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #e2e8df;
+}
+
+.product-card {
+  background: white;
+  border-radius: 12px;
+  padding: 15px;
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 2px 8px #00000007;
+}
+
+.product-card strong {
+  color: #153d30;
+  font-size: 15px;
+}
+
+.product-card p {
+  margin: 6px 0;
+  font-weight: bold;
+  color: #b18a3c;
+  font-size: 13px;
+}
+
+.product-card small {
+  color: #87918b;
+  font-size: 11px;
+}
+
+.delete-btn {
+  border: 1px solid #f0d8d5;
+  background: #fff5f3;
+  color: #a33e32;
+  padding: 9px;
+  border-radius: 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.empty-message {
+  color: #87918b;
+  font-size: 13px;
+  padding: 10px 0;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #b18a3c;
+  outline-offset: 2px;
+}
+
