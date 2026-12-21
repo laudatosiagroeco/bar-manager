@@ -3,6 +3,8 @@ import './style.css';
 
 // STOCKAGE LOCAL
 const STORAGE_KEY = 'barManagerProducts';
+const STOCK_KEY = 'barManagerStocks';
+const MOVEMENTS_KEY = 'barManagerMovements';
 
 const defaultProducts = [
   { id: 1, name: 'Flag', category: 'Bières', price: 0, bottlesPerCase: 0 },
@@ -20,23 +22,47 @@ const defaultProducts = [
   { id: 13, name: 'Vimto', category: 'Boissons gazeuses', price: 0, bottlesPerCase: 0 }
 ];
 
-let products;
-
-try {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  products = saved ? JSON.parse(saved) : defaultProducts;
-  if (!Array.isArray(products)) products = defaultProducts;
-} catch {
-  products = defaultProducts;
+function loadData(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : fallback;
+  } catch {
+    return fallback;
+  }
 }
+
+let products = loadData(STORAGE_KEY, defaultProducts);
+if (!Array.isArray(products)) products = defaultProducts;
+
+let stocks = loadData(STOCK_KEY, {});
+if (!stocks || typeof stocks !== 'object' || Array.isArray(stocks)) {
+  stocks = {};
+}
+
+let movements = loadData(MOVEMENTS_KEY, []);
+if (!Array.isArray(movements)) movements = [];
+
+products.forEach(product => {
+  if (stocks[product.id] === undefined) {
+    stocks[product.id] = 0;
+  }
+});
 
 function saveProducts() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
 }
 
-if (!localStorage.getItem(STORAGE_KEY)) {
-  saveProducts();
+function saveStocks() {
+  localStorage.setItem(STOCK_KEY, JSON.stringify(stocks));
 }
+
+function saveMovements() {
+  localStorage.setItem(MOVEMENTS_KEY, JSON.stringify(movements));
+}
+
+saveProducts();
+saveStocks();
+saveMovements();
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
@@ -54,6 +80,22 @@ const app = document.querySelector('#app');
 
 function formatMoney(value) {
   return Number(value || 0).toLocaleString('fr-FR') + ' FCFA';
+}
+
+function formatDate(value) {
+  return new Date(value).toLocaleString('fr-FR');
+}
+
+function getStock(product) {
+  return Number(stocks[product.id] || 0);
+}
+
+function productOptions() {
+  return products.map(product => `
+    <option value="${product.id}">
+      ${escapeHTML(product.name)}
+    </option>
+  `).join('');
 }
 
 function render() {
@@ -75,16 +117,22 @@ function render() {
           class="${currentPage === 'dashboard' ? 'active' : ''}">
           Tableau de bord
         </button>
+
         <button data-page="products"
           class="${currentPage === 'products' ? 'active' : ''}">
           Produits
         </button>
+
+        <button data-page="stock"
+          class="${currentPage === 'stock' ? 'active' : ''}">
+          Stocks
+        </button>
       </nav>
 
       <main class="dashboard">
-
-        ${currentPage === 'dashboard' ? dashboardPage() : productsPage()}
-
+        ${currentPage === 'dashboard' ? dashboardPage() : ''}
+        ${currentPage === 'products' ? productsPage() : ''}
+        ${currentPage === 'stock' ? stockPage() : ''}
       </main>
 
       <footer>BAR MANAGER © 2026</footer>
@@ -95,6 +143,11 @@ function render() {
 }
 
 function dashboardPage() {
+  const totalBottles = products.reduce(
+    (total, product) => total + getStock(product),
+    0
+  );
+
   return `
     <section class="welcome">
       <p>TABLEAU DE BORD</p>
@@ -109,8 +162,8 @@ function dashboardPage() {
       </div>
 
       <div class="stat-card">
-        <span>Bouteilles vendues</span>
-        <strong>0</strong>
+        <span>Bouteilles en stock</span>
+        <strong>${totalBottles}</strong>
       </div>
 
       <div class="stat-card">
@@ -128,8 +181,8 @@ function dashboardPage() {
       <h2>Gestion du bar</h2>
       <div class="action-grid">
         <button data-page="products">🍻 Mes produits</button>
+        <button data-page="stock">📦 Gestion des stocks</button>
         <button disabled>🛒 Vente rapide</button>
-        <button disabled>📦 Inventaire</button>
         <button disabled>📊 Rapports</button>
       </div>
     </section>
@@ -150,14 +203,8 @@ function productsPage() {
       <h2>＋ Ajouter une boisson</h2>
 
       <form id="product-form">
-
         <label>Nom du produit</label>
-        <input
-          type="text"
-          name="name"
-          placeholder="Ex. Flag"
-          required
-        >
+        <input type="text" name="name" placeholder="Ex. Flag" required>
 
         <label>Catégorie</label>
         <select name="category" required>
@@ -167,29 +214,16 @@ function productsPage() {
         </select>
 
         <label>Prix de vente (FCFA)</label>
-        <input
-          type="number"
-          name="price"
-          min="0"
-          step="1"
-          placeholder="Ex. 1000"
-          required
-        >
+        <input type="number" name="price" min="0" step="1"
+          placeholder="Ex. 1000" required>
 
         <label>Nombre de bouteilles par caisse</label>
-        <input
-          type="number"
-          name="bottlesPerCase"
-          min="1"
-          step="1"
-          placeholder="Ex. 24"
-          required
-        >
+        <input type="number" name="bottlesPerCase" min="1" step="1"
+          placeholder="Ex. 24" required>
 
         <button type="submit" class="primary-btn">
           Enregistrer le produit
         </button>
-
       </form>
     </section>
 
@@ -219,19 +253,117 @@ function productsPage() {
                   </small>
                 </div>
 
-                <button
-                  class="delete-btn"
-                  data-delete="${product.id}">
+                <button class="delete-btn" data-delete="${product.id}">
                   Supprimer
                 </button>
               </div>
             `).join('') : `
-              <p class="empty-message">Aucun produit dans cette catégorie.</p>
+              <p class="empty-message">
+                Aucun produit dans cette catégorie.
+              </p>
             `}
           </div>
         `;
       }).join('')}
+    </section>
+  `;
+}
 
+function stockPage() {
+  const totalBottles = products.reduce(
+    (total, product) => total + getStock(product),
+    0
+  );
+
+  return `
+    <section class="welcome">
+      <p>GESTION DES APPROVISIONNEMENTS</p>
+      <h2>Gestion des stocks</h2>
+      <span>Stock total : ${totalBottles} bouteilles</span>
+    </section>
+
+    <section class="product-form">
+      <h2>📦 Définir le stock de départ</h2>
+
+      <form id="initial-stock-form">
+        <label>Produit</label>
+        <select name="productId" required>
+          ${productOptions()}
+        </select>
+
+        <label>Quantité actuelle (en bouteilles)</label>
+        <input type="number" name="quantity" min="0" step="1"
+          placeholder="Ex. 48" required>
+
+        <button type="submit" class="primary-btn">
+          Enregistrer le stock
+        </button>
+      </form>
+    </section>
+
+    <section class="product-form">
+      <h2>＋ Nouvel approvisionnement</h2>
+
+      <form id="supply-form">
+        <label>Produit</label>
+        <select name="productId" required>
+          ${productOptions()}
+        </select>
+
+        <label>Type d'approvisionnement</label>
+        <select name="unit" required>
+          <option value="case">Caisses</option>
+          <option value="bottle">Bouteilles</option>
+        </select>
+
+        <label>Quantité achetée</label>
+        <input type="number" name="quantity" min="1" step="1"
+          placeholder="Ex. 5" required>
+
+        <button type="submit" class="primary-btn">
+          Enregistrer l'approvisionnement
+        </button>
+      </form>
+    </section>
+
+    <section class="product-list">
+      <h2>Stock disponible par produit</h2>
+
+      ${products.map(product => `
+        <div class="product-card">
+          <div>
+            <strong>${escapeHTML(product.name)}</strong>
+            <p>${escapeHTML(product.category)}</p>
+            <small>
+              ${product.bottlesPerCase > 0
+                ? product.bottlesPerCase + ' bouteilles par caisse'
+                : 'Conditionnement non défini'}
+            </small>
+          </div>
+
+          <strong>${getStock(product)} bouteilles</strong>
+        </div>
+      `).join('')}
+    </section>
+
+    <section class="product-list">
+      <h2>Historique des entrées</h2>
+
+      ${movements.length ? movements.slice(0, 30).map(movement => `
+        <div class="product-card">
+          <div>
+            <strong>${escapeHTML(movement.productName)}</strong>
+            <p>${escapeHTML(movement.type)}</p>
+            <small>${formatDate(movement.date)}</small>
+          </div>
+
+          <strong>+${movement.quantity} bouteilles</strong>
+        </div>
+      `).join('') : `
+        <p class="empty-message">
+          Aucun mouvement de stock enregistré.
+        </p>
+      `}
     </section>
   `;
 }
@@ -244,13 +376,13 @@ function attachEvents() {
     });
   });
 
-  const form = document.querySelector('#product-form');
+  const productForm = document.querySelector('#product-form');
 
-  if (form) {
-    form.addEventListener('submit', event => {
+  if (productForm) {
+    productForm.addEventListener('submit', event => {
       event.preventDefault();
 
-      const data = new FormData(form);
+      const data = new FormData(productForm);
 
       const product = {
         id: Date.now(),
@@ -281,7 +413,10 @@ function attachEvents() {
       }
 
       products.push(product);
+      stocks[product.id] = 0;
+
       saveProducts();
+      saveStocks();
 
       alert('Produit enregistré avec succès !');
       render();
@@ -295,13 +430,115 @@ function attachEvents() {
 
       if (!product) return;
 
+      if (getStock(product) > 0) {
+        alert('Impossible de supprimer ce produit : son stock doit être nul.');
+        return;
+      }
+
       if (confirm('Supprimer ' + product.name + ' du catalogue ?')) {
         products = products.filter(p => p.id !== id);
+        delete stocks[id];
+
         saveProducts();
+        saveStocks();
         render();
       }
     });
   });
+
+  const initialForm = document.querySelector('#initial-stock-form');
+
+  if (initialForm) {
+    initialForm.addEventListener('submit', event => {
+      event.preventDefault();
+
+      const data = new FormData(initialForm);
+      const productId = Number(data.get('productId'));
+      const quantity = Number(data.get('quantity'));
+
+      const product = products.find(p => p.id === productId);
+
+      if (!product || !Number.isInteger(quantity) || quantity < 0) {
+        alert('Veuillez vérifier les quantités saisies.');
+        return;
+      }
+
+      const previousStock = getStock(product);
+      stocks[productId] = quantity;
+
+      movements.unshift({
+        id: Date.now(),
+        productId,
+        productName: product.name,
+        type: 'Définition du stock de départ',
+        quantity: quantity - previousStock,
+        date: new Date().toISOString()
+      });
+
+      saveStocks();
+      saveMovements();
+
+      alert('Stock enregistré avec succès !');
+      render();
+    });
+  }
+
+  const supplyForm = document.querySelector('#supply-form');
+
+  if (supplyForm) {
+    supplyForm.addEventListener('submit', event => {
+      event.preventDefault();
+
+      const data = new FormData(supplyForm);
+      const productId = Number(data.get('productId'));
+      const unit = data.get('unit');
+      const quantity = Number(data.get('quantity'));
+
+      const product = products.find(p => p.id === productId);
+
+      if (!product || !Number.isInteger(quantity) || quantity < 1) {
+        alert('Veuillez vérifier les quantités saisies.');
+        return;
+      }
+
+      let bottlesAdded = quantity;
+
+      if (unit === 'case') {
+        if (
+          !Number.isInteger(product.bottlesPerCase) ||
+          product.bottlesPerCase < 1
+        ) {
+          alert('Définissez d’abord le nombre de bouteilles par caisse dans le catalogue.');
+          return;
+        }
+
+        bottlesAdded = quantity * product.bottlesPerCase;
+      }
+
+      stocks[productId] = getStock(product) + bottlesAdded;
+
+      movements.unshift({
+        id: Date.now(),
+        productId,
+        productName: product.name,
+        type: unit === 'case'
+          ? `Approvisionnement : ${quantity} caisse(s)`
+          : `Approvisionnement : ${quantity} bouteille(s)`,
+        quantity: bottlesAdded,
+        date: new Date().toISOString()
+      });
+
+      saveStocks();
+      saveMovements();
+
+      alert(
+        'Approvisionnement enregistré : ' +
+        bottlesAdded + ' bouteilles ajoutées au stock.'
+      );
+
+      render();
+    });
+  }
 }
 
 render();
