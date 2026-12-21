@@ -1,0 +1,9 @@
+
+{
+  "appId": "com.barmanager.app",
+  "appName": "BAR MANAGER",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}
