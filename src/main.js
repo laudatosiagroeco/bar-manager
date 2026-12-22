@@ -712,34 +712,6 @@ function attachEvents() {
     });
   }
 
-  // AJOUT AU PANIER
-  const cartForm = document.querySelector('#cart-form');
-
-  if (cartForm) {
-    cartForm.addEventListener('submit', event => {
-      event.preventDefault();
-
-      const data = new FormData(cartForm);
-      const productId = Number(data.get('productId'));
-      const quantity = Number(data.get('quantity'));
-
-      const product = prong>
-            <p>${escapeHTML(movement.type)}</p>
-            <small>${formatDate(movement.date)}</small>
-          </div>
-
-          <strong>+${movement.quantity} bouteilles</strong>
-        </div>
-      `).join('') : `
-        <p class="empty-message">
-          Aucun mouvement de stock enregistré.
-        </p>
-      `}
-    </section>
-  `;
-}
-
-function attachEvents() {
   document.querySelectorAll('[data-page]').forEach(button => {
     button.addEventListener('click', () => {
       currentPage = button.dataset.page;
